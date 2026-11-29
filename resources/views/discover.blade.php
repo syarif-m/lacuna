@@ -181,7 +181,11 @@
                             @endif
                         </div>
 
-                        <h3>{{ $case->title }}</h3>
+                        <h3>
+                            <a href="{{ route('cases.show', $case->slug) }}">
+                                {{ $case->title }}
+                            </a>
+                        </h3>
 
                         @if ($description)
                             <p class="discover-record-description">
@@ -215,25 +219,76 @@
 
                 </article>
 
-            @empty
+                        @empty
 
-                <div class="discover-empty">
-                    <p class="discover-empty-index">NO RECORDS FOUND</p>
+    @if ($archiveHasCases)
 
-                    <h3>
-                        No mysteries found matching your search.
-                    </h3>
+        {{-- No Search Results --}}
+        <div class="discover-empty discover-empty--results">
 
-                    <p>
-                        Try changing your search terms or removing some filters.
-                    </p>
+            <p class="discover-empty-index">
+                NO MATCHING RECORDS
+            </p>
 
-                    <a href="{{ route('discover') }}">
-                        Return to the archive
+            <h3>
+                No cases match your search.
+            </h3>
+
+            <p>
+                We couldn't find any records matching your current
+                search terms or filters. Try adjusting your search
+                or removing some filters.
+            </p>
+
+            <a href="{{ route('discover') }}">
+                Clear search and filters →
+            </a>
+
+        </div>
+
+    @else
+
+        {{-- Completely Empty Archive --}}
+        <div class="discover-empty discover-empty--archive">
+
+            <p class="discover-empty-index">
+                THE ARCHIVE IS WAITING
+            </p>
+
+            <h3>
+                Every mystery begins<br>
+                with a <em>question.</em>
+            </h3>
+
+            <p>
+                Our archive is still growing. No cases have been
+                documented here yet, but there is always something
+                waiting to be discovered.
+            </p>
+
+            <div class="discover-empty-contribute">
+
+                <span>Have something worth documenting?</span>
+
+                @guest
+                    <a href="{{ route('register') }}">
+                        Become a contributor →
                     </a>
-                </div>
+                @else
+                    @if (auth()->user()->role === 'MEMBER')
+                        <a href="{{ route('member.cases.create') }}">
+                            Submit the first case →
+                        </a>
+                    @endif
+                @endguest
 
-            @endforelse
+            </div>
+
+        </div>
+
+    @endif
+
+@endforelse
 
             {{-- Pagination --}}
             @if ($cases->hasPages())

@@ -10,6 +10,7 @@ class DiscoverController extends Controller
 {
     public function index(Request $request)
     {
+
         // Ambil pilihan filter dari database.
         $classifications = Tag::where('tag_kind', 'CLASSIFICATION')
             ->orderBy('name')
@@ -46,7 +47,6 @@ class DiscoverController extends Controller
             ->filter(fn ($slug) => $classifications->contains('slug', $slug))
             ->unique()
             ->values();
-
         // Query utama: hanya Case yang sudah dipublikasikan.
         $casesQuery = MysteryCase::query()
             ->with([
@@ -102,6 +102,11 @@ class DiscoverController extends Controller
                     ->where('tags.tag_kind', 'CLASSIFICATION');
             });
         }
+        // Periksa apakah arsip sudah memiliki Case yang dipublikasikan.
+        $archiveHasCases = MysteryCase::query()
+            ->where('publication_status', 'PUBLISHED')
+            ->whereNotNull('published_at')
+            ->exists();
 
         // Urutkan dari Case yang paling baru dipublikasikan.
         $cases = $casesQuery
@@ -119,7 +124,8 @@ class DiscoverController extends Controller
             'selectedClassification',
             'selectedVerification',
             'selectedExplanation',
-            'selectedTags'
+            'selectedTags',
+            'archiveHasCases'
         ));
     }
 }

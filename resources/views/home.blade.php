@@ -164,6 +164,8 @@
     </div>
 
 </aside>
+    </div>
+</section>
 
 
 
@@ -194,53 +196,53 @@
         @forelse(($recentCases ?? []) as $case)
 
            
-<article class="archive-record">
+        <article class="archive-record">
 
-    @php
-        $coverImage = $case->images->first();
-    @endphp
+            @php
+                $coverImage = $case->images->first();
+            @endphp
 
-    <div class="archive-record-number">
-        {{ str_pad($loop->iteration, 3, '0', STR_PAD_LEFT) }}
-    </div>
+            <div class="archive-record-number">
+                {{ str_pad($loop->iteration, 3, '0', STR_PAD_LEFT) }}
+            </div>
 
-    @if($coverImage)
-        <div class="archive-record-image">
-            <img
-                src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($coverImage->image_path) }}"
-                alt="{{ $coverImage->alt_text }}"
-                loading="lazy"
-            >
-        </div>
-    @else
-        <div class="archive-record-image archive-record-no-image">
-            <span>NO IMAGE</span>
-        </div>
-    @endif
+            @if($coverImage)
+                <div class="archive-record-image">
+                    <img
+                        src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($coverImage->image_path) }}"
+                        alt="{{ $coverImage->alt_text }}"
+                        loading="lazy"
+                    >
+                </div>
+            @else
+                <div class="archive-record-image archive-record-no-image">
+                    <span>NO IMAGE</span>
+                </div>
+            @endif
 
-    <div class="archive-record-content">
+            <div class="archive-record-content">
 
-        <div class="archive-record-meta">
-            @foreach($case->tags->take(2) as $tag)
-                <span>{{ $tag->name }}</span>
-            @endforeach
+                <div class="archive-record-meta">
+                    @foreach($case->tags->take(2) as $tag)
+                        <span>{{ $tag->name }}</span>
+                    @endforeach
 
-            <time>
-                {{ $case->published_at->format('d M Y') }}
-            </time>
-        </div>
+                    <time>
+                        {{ $case->published_at->format('d M Y') }}
+                    </time>
+                </div>
 
-        <h3>{{ $case->title }}</h3>
+                <h3>{{ $case->title }}</h3>
 
-        <p>{{ $case->short_description }}</p>
+                <p>{{ $case->short_description }}</p>
 
-    </div>
+            </div>
 
-    <div class="archive-record-arrow" aria-hidden="true">
-        ↗
-    </div>
+            <div class="archive-record-arrow" aria-hidden="true">
+                ↗
+            </div>
 
-</article>
+        </article>
 
         @empty
 
