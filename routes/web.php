@@ -8,6 +8,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\DiscoverController;
 use App\Http\Controllers\CaseDetailController;
 use App\Http\Controllers\Member\CaseSubmissionController;
+use App\Http\Controllers\Admin\ContributionReviewController;
 
 // Public
 Route::get('/', [HomeController::class, 'index'])
@@ -65,6 +66,26 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::get('/dashboard', [AdminDashboardController::class, 'index'])
                 ->name('dashboard');
-        });
+            Route::get(
+                '/contributions/{contribution}',
+                [ContributionReviewController::class, 'show']
+                )->name('contributions.show');
+
+            Route::get(
+                '/contributions/{contribution}/images/{image}',
+                [ContributionReviewController::class, 'image']
+                )->name('contributions.images.show');
+
+            Route::post(
+                '/contributions/{contribution}/approve',
+                [ContributionReviewController::class, 'approve']
+            )->name('contributions.approve');
+
+            Route::post(
+                '/contributions/{contribution}/reject',
+                [ContributionReviewController::class, 'reject']
+                )->name('contributions.reject');
+                    });
+        
 
 });

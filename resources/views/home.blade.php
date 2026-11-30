@@ -232,7 +232,11 @@
                     </time>
                 </div>
 
-                <h3>{{ $case->title }}</h3>
+                <h3>
+                    <a href="{{ route('cases.show', $case->slug) }}">
+                        {{ $case->title }}
+                    </a>
+                </h3>
 
                 <p>{{ $case->short_description }}</p>
 

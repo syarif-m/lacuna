@@ -1,0 +1,331 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Contribution;
+use App\Models\ContributionImage;
+use App\Models\MysteryCase;
+use App\Models\Tag;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use RuntimeException;
+use Throwable;
+
+class ContributionReviewController extends Controller
+{
+    /**
+     * Display a pending Case submission.
+     */
+    public function show(int $contribution)
+    {
+        $submission = Contribution::with([
+            'submitter',
+            'caseData',
+            'tags',
+            'images',
+        ])->findOrFail($contribution);
+
+        // Tahap pertama hanya menangani pengajuan Case.
+        abort_unless(
+            $submission->contribution_type === 'CASE_CREATE',
+            404
+        );
+
+        // Hanya kontribusi Pending yang dapat masuk antrean review.
+        abort_unless(
+            $submission->current_status === 'PENDING',
+            404
+        );
+
+        abort_unless($submission->caseData, 404);
+
+        $caseData = $submission->caseData;
+
+        $verificationStatus = Tag::where(
+            'id',
+            $caseData->suggested_verification_status_tag_id
+        )->where('tag_kind', 'VERIFICATION_STATUS')->first();
+
+        $explanationStatus = Tag::where(
+            'id',
+            $caseData->suggested_explanation_status_tag_id
+        )->where('tag_kind', 'EXPLANATION_STATUS')->first();
+
+        return view('admin.contributions.show', compact(
+            'submission',
+            'verificationStatus',
+            'explanationStatus'
+        ));
+    }
+
+    /**
+     * Display a privately stored contribution image.
+     */
+    public function image(int $contribution, int $image)
+    {
+        $submission = Contribution::query()
+            ->whereKey($contribution)
+            ->where('contribution_type', 'CASE_CREATE')
+            ->where('current_status', 'PENDING')
+            ->firstOrFail();
+
+        $contributionImage = ContributionImage::query()
+            ->where('contribution_id', $submission->id)
+            ->findOrFail($image);
+
+        $disk = Storage::disk('local');
+        $path = $contributionImage->temporary_image_path;
+
+        abort_unless($disk->exists($path), 404);
+
+        return $disk->response($path, null, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+        private function lockPendingCase(int $id)
+    {
+        $submission = \App\Models\Contribution::query()
+            ->whereKey($id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        if ($submission->contribution_type !== 'CASE_CREATE') {
+            throw (new ModelNotFoundException())
+                ->setModel(\App\Models\Contribution::class, [$id]);
+        }
+
+        if ($submission->current_status !== 'PENDING') {
+            throw ValidationException::withMessages([
+                'review' => 'This submission has already been reviewed.',
+            ]);
+        }
+
+        return $submission->load([
+            'caseData',
+            'submitter',
+            'tags',
+            'images',
+        ]);
+    }
+
+        public function approve(Request $request, int $contribution)
+    {
+        $validated = $request->validate([
+            'review_note' => 'nullable|string|max:5000',
+        ]);
+
+        $publicPaths = [];
+        $privatePaths = [];
+
+        try {
+            $case = DB::transaction(function () use (
+                $contribution,
+                $validated,
+                &$publicPaths,
+                &$privatePaths
+            ) {
+                $submission = $this->lockPendingCase($contribution);
+
+                $data = $submission->caseData;
+
+                if (!$data) {
+                    throw ValidationException::withMessages([
+                        'review' => 'The submission has no Case data.',
+                    ]);
+                }
+
+                // Verify that both suggested status tags are valid.
+                $verificationStatus = Tag::query()
+                    ->whereKey($data->suggested_verification_status_tag_id)
+                    ->where('tag_kind', 'VERIFICATION_STATUS')
+                    ->firstOrFail();
+
+                $explanationStatus = Tag::query()
+                    ->whereKey($data->suggested_explanation_status_tag_id)
+                    ->where('tag_kind', 'EXPLANATION_STATUS')
+                    ->firstOrFail();
+
+                // Generate a unique Case slug.
+                $baseSlug = Str::slug($data->proposed_title) ?: 'case';
+                $slug = $baseSlug;
+                $suffix = 2;
+
+                while (MysteryCase::where('slug', $slug)->exists()) {
+                    $slug = $baseSlug . '-' . $suffix;
+                    $suffix++;
+                }
+
+                // Create the published Case.
+                $case = MysteryCase::create([
+                    'created_by' => $submission->submitted_by,
+                    'verification_status_tag_id' => $verificationStatus->id,
+                    'explanation_status_tag_id' => $explanationStatus->id,
+
+                    'title' => $data->proposed_title,
+                    'slug' => $slug,
+                    'short_description' => $data->proposed_summary,
+                    'central_mystery' => $data->central_mystery,
+                    'overview_content' => $data->overview_content,
+
+                    'publication_status' => 'PUBLISHED',
+                    'published_at' => now(),
+                ]);
+
+                // Attach the selected classification tags.
+                $case->tags()->sync($submission->tags->modelKeys());
+
+                // Move submitted images from private to public storage.
+                $privateDisk = Storage::disk('local');
+                $publicDisk = Storage::disk('public');
+
+                foreach ($submission->images as $image) {
+
+                    $sourcePath = $image->temporary_image_path;
+
+                    if (!$privateDisk->exists($sourcePath)) {
+                        throw new RuntimeException(
+                            'A submitted image is missing from private storage.'
+                        );
+                    }
+
+                    $extension = strtolower(
+                        pathinfo($sourcePath, PATHINFO_EXTENSION)
+                    );
+
+                    if (!in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                        $extension = 'jpg';
+                    }
+
+                    $destinationPath = 'cases/' . $case->id . '/'
+                        . Str::uuid() . '.' . $extension;
+
+                    // Track the destination even if writing fails partially.
+                    $publicPaths[] = $destinationPath;
+
+                    $stream = $privateDisk->readStream($sourcePath);
+
+                    if (!is_resource($stream)) {
+                        throw new RuntimeException(
+                            'Unable to read a submitted image.'
+                        );
+                    }
+
+                    try {
+                        $written = $publicDisk->writeStream(
+                            $destinationPath,
+                            $stream
+                        );
+                    } finally {
+                        fclose($stream);
+                    }
+
+                    if (!$written) {
+                        throw new RuntimeException(
+                            'Unable to publish a submitted image.'
+                        );
+                    }
+
+                    // Create the public Case image record.
+                    $case->images()->create([
+                        'source_id' => $image->source_id,
+                        'image_path' => $destinationPath,
+                        'alt_text' => $image->alt_text,
+                        'caption' => $image->caption,
+                        'context_description' => $image->context_description,
+                        'sort_order' => $image->sort_order,
+                    ]);
+
+                    $privatePaths[] = $sourcePath;
+                }
+
+                // Update the original contribution.
+                $submission->update([
+                    'current_status' => 'APPROVED',
+                ]);
+
+                // Record the administrative decision.
+                $submission->reviews()->create([
+                    'reviewer_id' => Auth::id(),
+                    'decision' => 'APPROVED',
+                    'editorial_action' => 'CREATE',
+                    'review_note' => $validated['review_note'] ?? null,
+                    'reviewed_at' => now(),
+                ]);
+
+                return $case;
+            }, 3);
+
+        } catch (ValidationException | ModelNotFoundException $exception) {
+
+            Storage::disk('public')->delete($publicPaths);
+
+            throw $exception;
+
+        } catch (Throwable $exception) {
+
+            // Remove files copied to public storage if the DB transaction fails.
+            Storage::disk('public')->delete($publicPaths);
+
+            report($exception);
+
+            return back()->withErrors([
+                'review' => 'The Case could not be published. Please check the submission and try again.',
+            ]);
+        }
+
+        // Remove private copies only after the database transaction succeeds.
+        if (!empty($privatePaths)) {
+            Storage::disk('local')->delete($privatePaths);
+        }
+
+        return redirect()
+            ->route('admin.dashboard')
+            ->with(
+                'success',
+                'The Case "' . $case->title . '" has been approved and published.'
+            );
+    }
+
+        public function reject(Request $request, int $contribution)
+    {
+        $validated = $request->validate([
+            'review_note' => 'required|string|min:5|max:5000',
+        ]);
+
+        DB::transaction(function () use ($contribution, $validated) {
+
+            $submission = $this->lockPendingCase($contribution);
+
+            // Update the contribution status.
+            $submission->update([
+                'current_status' => 'REJECTED',
+            ]);
+
+            // Record the rejection and its reason.
+            $submission->reviews()->create([
+                'reviewer_id' => Auth::id(),
+                'decision' => 'REJECTED',
+                'editorial_action' => null,
+                'review_note' => $validated['review_note'],
+                'reviewed_at' => now(),
+            ]);
+
+        }, 3);
+
+        return redirect()
+            ->route('admin.dashboard')
+            ->with(
+                'success',
+                'The submission has been rejected.'
+            );
+    }
+
+}
