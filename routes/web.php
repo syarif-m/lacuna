@@ -9,6 +9,10 @@ use App\Http\Controllers\DiscoverController;
 use App\Http\Controllers\CaseDetailController;
 use App\Http\Controllers\Member\CaseSubmissionController;
 use App\Http\Controllers\Admin\ContributionReviewController;
+use App\Http\Controllers\Member\TheorySubmissionController;
+use App\Http\Controllers\TheoryController;
+use App\Http\Controllers\Member\TheoryInteractionController;
+use App\Http\Controllers\Member\CaseDiscussionController;
 
 // Public
 Route::get('/', [HomeController::class, 'index'])
@@ -23,6 +27,9 @@ Route::get('/about', function () {
 
 Route::get('/cases/{slug}', [CaseDetailController::class, 'show'])
     ->name('cases.show');
+
+Route::get('/theories/{theory:slug}', [TheoryController::class, 'show'])
+    ->name('theories.show');
 
 // Guest only
 Route::middleware('guest')->group(function () {
@@ -56,6 +63,19 @@ Route::middleware('auth')->group(function () {
                 ->name('cases.create');
             Route::post('/cases', [CaseSubmissionController::class, 'store'])
                 ->name('cases.store');
+            Route::get( '/cases/{case:slug}/theories/create', [TheorySubmissionController::class, 'create'])
+                ->name('cases.theories.create');
+            Route::post('/cases/{case:slug}/theories', [TheorySubmissionController::class, 'store'])
+                ->name('cases.theories.store');
+            Route::post('/theories/{theory:slug}/comments', [TheoryInteractionController::class, 'storeComment'])
+                ->name('theories.comments.store');
+
+            Route::put('/theories/{theory:slug}/vote', [TheoryInteractionController::class, 'vote'])
+                ->name('theories.vote');
+                Route::post(
+                    '/cases/{case:slug}/comments',
+                    [CaseDiscussionController::class, 'store']
+                )->name('cases.comments.store');
 
             
         });

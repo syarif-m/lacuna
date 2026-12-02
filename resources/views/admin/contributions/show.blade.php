@@ -199,6 +199,96 @@
 
         </section>
 
+        {{-- SOURCES & REFERENCES --}}
+        <section class="review-section">
+
+            <div class="review-section-heading">
+                <span>04 — SOURCES & REFERENCES</span>
+
+                <span>
+                    {{ $submission->sources->count() }} REFERENCES
+                </span>
+            </div>
+
+            @forelse ($submission->sources as $source)
+
+                <article class="review-source-item">
+
+                    <div class="review-source-header">
+                        <h3>{{ $source->title }}</h3>
+
+                        <span>
+                            {{ str_replace('_', ' ', $source->traceability_level) }}
+                        </span>
+                    </div>
+
+                    <div class="review-source-meta">
+
+                        <span>
+                            TYPE:
+                            {{ str_replace('_', ' ', $source->source_type) }}
+                        </span>
+
+                        @if ($source->author)
+                            <span>
+                                AUTHOR: {{ $source->author }}
+                            </span>
+                        @endif
+
+                        @if ($source->publisher_or_platform)
+                            <span>
+                                PUBLISHER: {{ $source->publisher_or_platform }}
+                            </span>
+                        @endif
+
+                        @if ($source->published_at)
+                            <span>
+                                PUBLISHED: {{ $source->published_at->format('d M Y') }}
+                            </span>
+                        @endif
+
+                    </div>
+
+                    @if ($source->url)
+                        <a
+                            href="{{ $source->url }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="review-source-link"
+                        >
+                            Open source ↗
+                        </a>
+                    @endif
+
+                    @if ($source->description)
+                        <p class="review-source-description">
+                            {{ $source->description }}
+                        </p>
+                    @endif
+
+                    @if ($source->pivot->relevance_note)
+                        <div class="review-source-relevance">
+
+                            <span>RELEVANCE TO CASE</span>
+
+                            <p>
+                                {{ $source->pivot->relevance_note }}
+                            </p>
+
+                        </div>
+                    @endif
+
+                </article>
+
+            @empty
+
+                <p class="review-muted">
+                    No sources or references were submitted.
+                </p>
+
+            @endforelse
+
+        </section>
 
         {{-- IMAGES --}}
         <section class="review-section">

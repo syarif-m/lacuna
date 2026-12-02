@@ -29,6 +29,7 @@ class ContributionReviewController extends Controller
             'caseData',
             'tags',
             'images',
+            'sources',
         ])->findOrFail($contribution);
 
         // Tahap pertama hanya menangani pengajuan Case.
@@ -113,6 +114,7 @@ class ContributionReviewController extends Controller
             'submitter',
             'tags',
             'images',
+            'sources',
         ]);
     }
 
@@ -181,6 +183,20 @@ class ContributionReviewController extends Controller
 
                 // Attach the selected classification tags.
                 $case->tags()->sync($submission->tags->modelKeys());
+                // Attach submitted sources to the published Case.
+                $sourceAttachments = $submission->sources
+                    ->mapWithKeys(function ($source) {
+                        return [
+                            $source->id => [
+                                'relevance_note' => $source->pivot->relevance_note,
+                            ],
+                        ];
+                    })
+                    ->all();
+
+if (!empty($sourceAttachments)) {
+    $case->sources()->syncWithoutDetaching($sourceAttachments);
+}
 
                 // Move submitted images from private to public storage.
                 $privateDisk = Storage::disk('local');

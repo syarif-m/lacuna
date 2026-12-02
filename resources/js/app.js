@@ -132,3 +132,60 @@ document.querySelectorAll('[data-photo-stack]').forEach((stack) => {
     updateShuffle();
 
 });
+
+/* =========================================
+   THEORY CAROUSEL
+========================================= */
+
+document.querySelectorAll('[data-theory-carousel]').forEach((carousel) => {
+    const track = carousel.querySelector('[data-theory-track]');
+    const previousButton = carousel.querySelector('[data-theory-prev]');
+    const nextButton = carousel.querySelector('[data-theory-next]');
+
+    if (!track || !previousButton || !nextButton) {
+        return;
+    }
+
+    const getScrollDistance = () => {
+        const card = track.querySelector('.case-theory-card');
+
+        if (!card) {
+            return track.clientWidth * 0.8;
+        }
+
+        const gap = parseFloat(getComputedStyle(track).gap) || 0;
+
+        return card.offsetWidth + gap;
+    };
+
+    const updateNavigation = () => {
+        const atStart = track.scrollLeft <= 2;
+        const atEnd =
+            track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+
+        previousButton.disabled = atStart;
+        nextButton.disabled = atEnd;
+    };
+
+    previousButton.addEventListener('click', () => {
+        track.scrollBy({
+            left: -getScrollDistance(),
+            behavior: 'smooth',
+        });
+    });
+
+    nextButton.addEventListener('click', () => {
+        track.scrollBy({
+            left: getScrollDistance(),
+            behavior: 'smooth',
+        });
+    });
+
+    track.addEventListener('scroll', updateNavigation, {
+        passive: true,
+    });
+
+    window.addEventListener('resize', updateNavigation);
+
+    updateNavigation();
+});

@@ -139,30 +139,420 @@
 
         </section>
 
-        {{-- Coming sections --}}
-        <section class="case-upcoming-sections">
+        
 
-            <div>
-                <p class="case-section-kicker">03 / REFERENCES</p>
-                <h2>Sources</h2>
-                <p>References and supporting materials will appear here.</p>
-            </div>
+{{-- 03 / SOURCES --}}
+<section class="case-sources-section">
 
-            <div>
-                <p class="case-section-kicker">04 / COMMUNITY RESEARCH</p>
-                <h2>Theories</h2>
-                <p>Community-submitted theories will appear here.</p>
-            </div>
+    <div class="case-sources-header">
 
-            <div>
-                <p class="case-section-kicker">05 / FINDINGS</p>
-                <h2>Explanation</h2>
-                <p>The current explanation will appear here.</p>
-            </div>
+        <div>
+            <p class="case-section-kicker">
+                03 / REFERENCES
+            </p>
 
-        </section>
+            <h2>Sources & References</h2>
+
+            <p>
+                Historical records, academic publications,
+                and supporting materials used to document this case.
+            </p>
+        </div>
+
+        <span class="case-sources-count">
+            {{ str_pad($case->sources->count(), 2, '0', STR_PAD_LEFT) }}
+            REFERENCES
+        </span>
 
     </div>
-</div>
+
+
+    @forelse ($case->sources as $index => $source)
+
+        <article class="case-source-item">
+
+            <div class="case-source-index">
+                {{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}
+            </div>
+
+
+            <div class="case-source-content">
+
+                <div class="case-source-meta">
+
+                    <span>
+                        {{ ucwords(strtolower(str_replace('_', ' ', $source->source_type))) }}
+                    </span>
+
+                    <span class="case-source-traceability">
+                        {{ ucwords(strtolower(str_replace('_', ' ', $source->traceability_level))) }}
+                    </span>
+
+                </div>
+
+
+                <h3>{{ $source->title }}</h3>
+
+
+                <p class="case-source-publication">
+
+                    @if ($source->author)
+                        {{ $source->author }}
+                    @endif
+
+                    @if ($source->publisher_or_platform)
+                        @if ($source->author)
+                            ·
+                        @endif
+
+                        {{ $source->publisher_or_platform }}
+                    @endif
+
+                    @if ($source->published_at)
+                        · {{ $source->published_at->format('Y') }}
+                    @endif
+
+                </p>
+
+
+                @if ($source->description)
+                    <p class="case-source-description">
+                        {{ $source->description }}
+                    </p>
+                @endif
+
+
+                @if ($source->pivot->relevance_note)
+                    <div class="case-source-relevance">
+                        <span>RELEVANCE TO CASE</span>
+
+                        <p>
+                            {{ $source->pivot->relevance_note }}
+                        </p>
+                    </div>
+                @endif
+
+                <div class="case-source-footer">
+
+                    @if ($source->url)
+                        <a
+                            href="{{ $source->url }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            Open Source →
+                        </a>
+                    @else
+                        <span>
+                            Bibliographic reference
+                        </span>
+                    @endif
+
+                </div>
+
+            </div>
+
+        </article>
+
+    @empty
+
+        <div class="case-sources-empty">
+
+            <p>No references have been added yet.</p>
+
+            <span>
+                Supporting materials will appear here as the
+                community and administrators contribute to this case.
+            </span>
+
+        </div>
+
+    @endforelse
+
+</section>
+
+
+{{-- 04 / THEORIES --}}
+<section class="case-theories-section" data-theory-carousel>
+
+    <div class="case-theories-header">
+
+        <div class="case-theories-heading">
+            <p class="case-section-kicker">
+                04 / COMMUNITY RESEARCH
+            </p>
+
+            <h2>Theories</h2>
+
+            <p>
+                Explore possible explanations and hypotheses
+                contributed by the Lacuna community.
+            </p>
+        </div>
+
+        <div class="case-theories-header-actions">
+
+            <div class="case-theory-navigation">
+
+                <button
+                    type="button"
+                    class="case-theory-nav-button"
+                    data-theory-prev
+                    aria-label="Previous theories"
+                >
+                    ←
+                </button>
+
+                <button
+                    type="button"
+                    class="case-theory-nav-button"
+                    data-theory-next
+                    aria-label="Next theories"
+                >
+                    →
+                </button>
+
+            </div>
+
+            @auth
+                @if (auth()->user()->role === 'MEMBER')
+                    <a
+                        href="{{ route('member.cases.theories.create', $case->slug) }}"
+                        class="case-theory-add-link"
+                    >
+                        <span>+</span>
+                        Add a Theory
+                    </a>
+                @endif
+            @else
+                <a
+                    href="{{ route('login') }}"
+                    class="case-theory-add-link"
+                >
+                    <span>+</span>
+                    Contribute
+                </a>
+            @endauth
+
+        </div>
+
+    </div>
+
+
+    @php
+        $publishedTheories = $case->theories
+            ->where('publication_status', 'PUBLISHED');
+    @endphp
+
+    @if ($publishedTheories->isNotEmpty())
+
+        <div class="case-theories-track" data-theory-track>
+
+            @foreach ($publishedTheories as $index => $theory)
+
+                <a
+                    href="{{ route('theories.show', $theory->slug) }}"
+                    class="case-theory-card"
+                >
+
+                    <div class="case-theory-card-meta">
+                        <span>
+                            COMMUNITY THEORY / {{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}
+                        </span>
+
+                        <span>
+                            {{ $theory->created_at->format('d M Y') }}
+                        </span>
+                    </div>
+
+                    <div class="case-theory-card-content">
+
+                        <h3>{{ $theory->title }}</h3>
+
+                        <p>{{ $theory->summary }}</p>
+
+                    </div>
+
+                    <div class="case-theory-card-footer">
+                        <span>READ THEORY</span>
+                        <span>→</span>
+                    </div>
+
+                </a>
+
+            @endforeach
+
+        </div>
+
+    @else
+
+        <p class="case-theories-empty">
+            No theories have been submitted for this case yet.
+            Be the first to contribute.
+        </p>
+
+    @endif
+
+</section>
+
+
+{{-- 05 / EXPLANATION --}}
+<section class="case-topic-section">
+
+    <div class="case-section-heading">
+        <p class="case-section-kicker">05 / FINDINGS</p>
+        <h2>Explanation</h2>
+    </div>
+
+    <p class="case-topic-description">
+        The current explanation will appear here.
+    </p>
+
+</section>
+
+{{-- 06 / CASE DISCUSSION --}}
+<section class="case-discussion-section" id="case-discussion">
+
+    <div class="case-discussion-heading">
+
+        <p class="case-section-kicker">
+            06 / COMMUNITY DISCUSSION
+        </p>
+
+        <h2>Case Discussion</h2>
+
+        <p>
+            Discuss this event, share additional context,
+            and exchange information with the community.
+        </p>
+
+    </div>
+
+
+    {{-- Success Message --}}
+    @if (session('success'))
+        <div class="case-discussion-feedback">
+            {{ session('success') }}
+        </div>
+    @endif
+
+
+    {{-- Comment Form --}}
+    @auth
+        @if (auth()->user()->role === 'MEMBER')
+
+            <form
+                action="{{ route('member.cases.comments.store', $case->slug) }}"
+                method="POST"
+                class="case-comment-form"
+            >
+                @csrf
+
+                <label for="case-comment-body">
+                    Start a discussion
+                </label>
+
+                <textarea
+                    id="case-comment-body"
+                    name="body"
+                    rows="4"
+                    maxlength="3000"
+                    minlength="2"
+                    placeholder="Share your thoughts about this case..."
+                    required
+                >{{ old('body') }}</textarea>
+
+                @error('body')
+                    <p class="case-comment-error">{{ $message }}</p>
+                @enderror
+
+                <div class="case-comment-form-footer">
+
+                    <span>Maximum 3,000 characters</span>
+
+                    <button type="submit">
+                        Post Comment →
+                    </button>
+
+                </div>
+
+            </form>
+
+        @endif
+    @else
+
+        <div class="case-discussion-login">
+            <p>
+                Want to participate in the discussion?
+                <a href="{{ route('login') }}">Log in to comment.</a>
+            </p>
+        </div>
+
+    @endauth
+
+
+    {{-- Community Comments --}}
+    <div class="case-comments-list">
+
+        <div class="case-comments-list-heading">
+
+            <h3>Community Comments</h3>
+
+            <span>
+                {{ $comments->total() }}
+                {{ $comments->total() === 1 ? 'COMMENT' : 'COMMENTS' }}
+            </span>
+
+        </div>
+
+
+        @forelse ($comments as $comment)
+
+            <article class="case-comment">
+
+                <div class="case-comment-meta">
+
+                    <strong>
+                        {{ $comment->user?->username ?? 'Member' }}
+                    </strong>
+
+                    <span>
+                        {{ $comment->created_at?->format('d M Y, H:i') }}
+                    </span>
+
+                </div>
+
+                <div class="case-comment-body">
+                    {!! nl2br(e($comment->body)) !!}
+                </div>
+
+            </article>
+
+        @empty
+
+            <div class="case-comments-empty">
+                <p>No comments yet.</p>
+                <span>
+                    Be the first to start the discussion.
+                </span>
+            </div>
+
+        @endforelse
+
+
+        {{-- Pagination --}}
+        @if ($comments->hasPages())
+
+            <div class="case-comments-pagination">
+                {{ $comments->links() }}
+            </div>
+
+        @endif
+
+    </div>
+
+</section>
+
+
 
 @endsection

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Member;
 use App\Http\Controllers\Controller;
 use App\Models\Contribution;
 use App\Models\Tag;
+use App\Models\Source;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -127,10 +128,80 @@ class CaseSubmissionController extends Controller
                 'nullable',
                 'string',
             ],
+            // Sources / References
+            'sources' => [
+                'nullable',
+                'array',
+                'max:3',
+            ],
+
+            'sources.*.source_type' => [
+                'nullable',
+                'string',
+                Rule::in([
+                    'BOOK',
+                    'ACADEMIC_ARTICLE',
+                    'NEWS_ARTICLE',
+                    'HISTORICAL_RECORD',
+                    'WEBSITE',
+                    'VIDEO',
+                    'OTHER',
+                ]),
+            ],
+
+            'sources.*.traceability_level' => [
+                'nullable',
+                Rule::in([
+                    'DIRECT_LINK',
+                    'BIBLIOGRAPHIC_LOCATOR',
+                    'SOURCE_LEAD',
+                ]),
+            ],
+
+            'sources.*.title' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
+
+            'sources.*.author' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
+
+            'sources.*.publisher_or_platform' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
+
+            'sources.*.published_at' => [
+                'nullable',
+                'date',
+            ],
+
+            'sources.*.url' => [
+                'nullable',
+                'url',
+                'max:2048',
+            ],
+
+            'sources.*.description' => [
+                'nullable',
+                'string',
+            ],
+
+            'sources.*.relevance_note' => [
+                'nullable',
+                'string',
+                'max:3000',
+            ],
         ]);
 
-        // Alt text wajib diisi apabila gambar diunggah.
         $validator->after(function ($validator) use ($request) {
+
+            // Validasi Alt Text gambar.
             $images = $request->file('images', []);
 
             foreach ($images as $index => $imageData) {
@@ -142,6 +213,64 @@ class CaseSubmissionController extends Controller
                     $validator->errors()->add(
                         "images.$index.alt_text",
                         'Alt text wajib diisi untuk setiap gambar.'
+                    );
+                }
+            }
+
+            // Validasi Sources / References.
+            $sources = $request->input('sources', []);
+
+            if (!is_array($sources)) {
+                return;
+            }
+
+            foreach ($sources as $index => $sourceData) {
+
+                if (!is_array($sourceData)) {
+                    continue;
+                }
+
+                // Abaikan slot yang sepenuhnya kosong.
+                $hasContent = collect($sourceData)->contains(
+                    fn ($value) => filled($value)
+                );
+
+                if (!$hasContent) {
+                    continue;
+                }
+
+                // Judul wajib diisi.
+                if (blank($sourceData['title'] ?? null)) {
+                    $validator->errors()->add(
+                        "sources.$index.title",
+                        'Source title is required.'
+                    );
+                }
+
+                // Jenis sumber wajib dipilih.
+                if (blank($sourceData['source_type'] ?? null)) {
+                    $validator->errors()->add(
+                        "sources.$index.source_type",
+                        'Please select a source type.'
+                    );
+                }
+
+                // Traceability wajib dipilih.
+                if (blank($sourceData['traceability_level'] ?? null)) {
+                    $validator->errors()->add(
+                        "sources.$index.traceability_level",
+                        'Please select a traceability level.'
+                    );
+                }
+
+                // Direct Link harus memiliki URL.
+                if (
+                    ($sourceData['traceability_level'] ?? null) === 'DIRECT_LINK'
+                    && blank($sourceData['url'] ?? null)
+                ) {
+                    $validator->errors()->add(
+                        "sources.$index.url",
+                        'A direct link requires a URL.'
                     );
                 }
             }
@@ -181,6 +310,38 @@ class CaseSubmissionController extends Controller
 
                 // 3. Simpan klasifikasi yang dipilih.
                 $contribution->tags()->sync($validated['tags']);
+                // Simpan Sources sebagai bagian dari pengajuan Case.
+                foreach ($validated['sources'] ?? [] as $sourceData) {
+
+                    // Lewati slot yang tidak diisi.
+                    if (blank($sourceData['title'] ?? null)) {
+                        continue;
+                    }
+
+                    $source = Source::create([
+                        'source_type' => $sourceData['source_type'],
+                        'traceability_level' => $sourceData['traceability_level'],
+
+                        'title' => $sourceData['title'],
+                        'author' => $sourceData['author'] ?? null,
+                        'publisher_or_platform' =>
+                            $sourceData['publisher_or_platform'] ?? null,
+
+                        'published_at' => $sourceData['published_at'] ?? null,
+                        'url' => $sourceData['url'] ?? null,
+                        'description' => $sourceData['description'] ?? null,
+
+                        // Catat waktu akses otomatis jika URL disertakan.
+                        'accessed_at' => filled($sourceData['url'] ?? null)
+                            ? now()
+                            : null,
+                    ]);
+
+                    $contribution->sources()->attach($source->id, [
+                        'section_type' => 'CASE_OVERVIEW',
+                        'relevance_note' => $sourceData['relevance_note'] ?? null,
+                    ]);
+                }
 
                 // 4. Simpan gambar ke penyimpanan privat.
                 foreach ($validated['images'] ?? [] as $index => $imageData) {

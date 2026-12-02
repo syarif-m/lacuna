@@ -118,6 +118,235 @@
 
             </section>
 
+            {{-- Sources and References --}}
+            <section class="submission-section">
+
+                <div class="submission-section-heading">
+                    <p class="submission-kicker">02 / SOURCES & REFERENCES</p>
+
+                    <h2>Supporting Sources</h2>
+
+                    <p>
+                        Provide references that support the documented
+                        information in your Case.
+                    </p>
+
+                    <small>
+                        You can provide up to three sources. Direct links,
+                        bibliographic references, and source leads are accepted.
+                    </small>
+                </div>
+
+
+                @foreach (range(0, 2) as $index)
+
+                    <div class="submission-source-entry">
+
+                        <div class="submission-source-heading">
+                            <span>REFERENCE {{ sprintf('%02d', $index + 1) }}</span>
+                            <span>OPTIONAL</span>
+                        </div>
+
+                        {{-- Source Title --}}
+                        <div class="submission-field">
+                            <label for="source_title_{{ $index }}">
+                                Source Title
+                            </label>
+
+                            <input
+                                type="text"
+                                id="source_title_{{ $index }}"
+                                name="sources[{{ $index }}][title]"
+                                value="{{ old("sources.$index.title") }}"
+                                maxlength="255"
+                                placeholder="Title of the book, article, document, or website..."
+                            >
+                        </div>
+
+                        {{-- Source Type --}}
+                        <div class="submission-field">
+                            <label for="source_type_{{ $index }}">
+                                Source Type
+                            </label>
+
+                            <select
+                                id="source_type_{{ $index }}"
+                                name="sources[{{ $index }}][source_type]"
+                            >
+                                <option value="">Select source type</option>
+
+                                <option value="BOOK"
+                                    @selected(old("sources.$index.source_type") === 'BOOK')>
+                                    Book
+                                </option>
+
+                                <option value="ACADEMIC_ARTICLE"
+                                    @selected(old("sources.$index.source_type") === 'ACADEMIC_ARTICLE')>
+                                    Academic Article / Paper
+                                </option>
+
+                                <option value="NEWS_ARTICLE"
+                                    @selected(old("sources.$index.source_type") === 'NEWS_ARTICLE')>
+                                    News Article
+                                </option>
+
+                                <option value="HISTORICAL_RECORD"
+                                    @selected(old("sources.$index.source_type") === 'HISTORICAL_RECORD')>
+                                    Historical Record
+                                </option>
+
+                                <option value="WEBSITE"
+                                    @selected(old("sources.$index.source_type") === 'WEBSITE')>
+                                    Website
+                                </option>
+
+                                <option value="VIDEO"
+                                    @selected(old("sources.$index.source_type") === 'VIDEO')>
+                                    Video / Documentary
+                                </option>
+
+                                <option value="OTHER"
+                                    @selected(old("sources.$index.source_type") === 'OTHER')>
+                                    Other
+                                </option>
+
+                            </select>
+                        </div>
+
+                        {{-- Traceability --}}
+                        <div class="submission-field">
+                            <label for="source_traceability_{{ $index }}">
+                                Traceability Level
+                            </label>
+
+                            <select
+                                id="source_traceability_{{ $index }}"
+                                name="sources[{{ $index }}][traceability_level]"
+                            >
+                                <option value="">Select traceability level</option>
+
+                                <option value="DIRECT_LINK"
+                                    @selected(old("sources.$index.traceability_level") === 'DIRECT_LINK')>
+                                    Direct Link
+                                </option>
+
+                                <option value="BIBLIOGRAPHIC_LOCATOR"
+                                    @selected(old("sources.$index.traceability_level") === 'BIBLIOGRAPHIC_LOCATOR')>
+                                    Bibliographic Locator
+                                </option>
+
+                                <option value="SOURCE_LEAD"
+                                    @selected(old("sources.$index.traceability_level") === 'SOURCE_LEAD')>
+                                    Source Lead
+                                </option>
+                            </select>
+
+                            <small>
+                                Direct Link requires a URL. Bibliographic Locator
+                                identifies a source through publication details.
+                                Source Lead indicates a reference that requires
+                                further tracing.
+                            </small>
+                        </div>
+
+                        {{-- Author and Publisher --}}
+                        <div class="submission-status-grid">
+
+                            <div class="submission-field">
+                                <label for="source_author_{{ $index }}">
+                                    Author
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="source_author_{{ $index }}"
+                                    name="sources[{{ $index }}][author]"
+                                    value="{{ old("sources.$index.author") }}"
+                                    maxlength="255"
+                                    placeholder="Author or organization..."
+                                >
+                            </div>
+
+                            <div class="submission-field">
+                                <label for="source_publisher_{{ $index }}">
+                                    Publisher / Platform
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="source_publisher_{{ $index }}"
+                                    name="sources[{{ $index }}][publisher_or_platform]"
+                                    value="{{ old("sources.$index.publisher_or_platform") }}"
+                                    maxlength="255"
+                                    placeholder="Publisher, journal, or platform..."
+                                >
+                            </div>
+
+                        </div>
+
+                        {{-- Publication Date --}}
+                        <div class="submission-field">
+                            <label for="source_date_{{ $index }}">
+                                Publication Date
+                            </label>
+
+                            <input
+                                type="date"
+                                id="source_date_{{ $index }}"
+                                name="sources[{{ $index }}][published_at]"
+                                value="{{ old("sources.$index.published_at") }}"
+                            >
+                        </div>
+
+                        {{-- URL --}}
+                        <div class="submission-field">
+                            <label for="source_url_{{ $index }}">
+                                Source URL
+                            </label>
+
+                            <input
+                                type="url"
+                                id="source_url_{{ $index }}"
+                                name="sources[{{ $index }}][url]"
+                                value="{{ old("sources.$index.url") }}"
+                                placeholder="https://..."
+                            >
+                        </div>
+
+                        {{-- Description --}}
+                        <div class="submission-field">
+                            <label for="source_description_{{ $index }}">
+                                Source Description
+                            </label>
+
+                            <textarea
+                                id="source_description_{{ $index }}"
+                                name="sources[{{ $index }}][description]"
+                                rows="2"
+                                placeholder="Briefly describe the contents of this source..."
+                            >{{ old("sources.$index.description") }}</textarea>
+                        </div>
+
+                        {{-- Relevance Note --}}
+                        <div class="submission-field">
+                            <label for="source_relevance_{{ $index }}">
+                                Relevance to This Case
+                            </label>
+
+                            <textarea
+                                id="source_relevance_{{ $index }}"
+                                name="sources[{{ $index }}][relevance_note]"
+                                rows="2"
+                                placeholder="Explain which information this source supports..."
+                            >{{ old("sources.$index.relevance_note") }}</textarea>
+                        </div>
+
+                    </div>
+
+                @endforeach
+
+            </section>
+
             {{-- Classification --}}
             <section class="submission-section">
 
@@ -148,6 +377,7 @@
                     @endforeach
 
                 </div>
+
 
             </section>
 

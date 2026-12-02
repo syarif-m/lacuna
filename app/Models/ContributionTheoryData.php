@@ -16,7 +16,6 @@ class ContributionTheoryData extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'contribution_id',
         'proposed_title',
         'proposed_summary',
         'proposed_body',
@@ -24,6 +23,9 @@ class ContributionTheoryData extends Model
 
     public function contribution(): BelongsTo
     {
-        return $this->belongsTo(Contribution::class);
+        return $this->belongsTo(
+            Contribution::class,
+            'contribution_id'
+        );
     }
 }

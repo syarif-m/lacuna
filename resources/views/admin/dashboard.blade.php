@@ -131,9 +131,8 @@
                                                 ?? 'Untitled case submission',
 
                                         'THEORY_CREATE' =>
-                                            $item->targetCase
-                                                ? 'Theory for ' . $item->targetCase->title
-                                                : 'New theory submission',
+                                            $item->theoryData?->proposed_title
+                                                ?? 'New theory submission',
 
                                         'EXPLANATION_CREATE' =>
                                             $item->targetCase

@@ -13,9 +13,20 @@ class CaseDetailController extends Controller
                 'tags',
                 'verificationStatus',
                 'explanationStatus',
+
                 'images' => function ($query) {
                     $query->orderBy('sort_order')
                         ->orderBy('id');
+                },
+
+                'sources' => function ($query) {
+                    $query->orderBy('source_type')
+                        ->orderBy('title');
+                },
+
+                'theories' => function ($query) {
+                    $query->where('publication_status', 'PUBLISHED')
+                        ->orderByDesc('created_at');
                 },
             ])
             ->where('slug', $slug)
@@ -23,6 +34,15 @@ class CaseDetailController extends Controller
             ->whereNotNull('published_at')
             ->firstOrFail();
 
-        return view('cases.show', compact('case'));
+        $comments = $case->comments()
+            ->with('user')
+            ->orderByDesc('created_at')
+            ->paginate(10)
+            ->fragment('case-discussion');
+
+        return view('cases.show', compact(
+            'case',
+            'comments'
+        ));
     }
 }

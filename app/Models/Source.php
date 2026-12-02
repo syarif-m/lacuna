@@ -27,11 +27,15 @@ class Source extends Model
         ];
     }
 
-   public function cases()
-    {
-    return $this->belongsToMany(MysteryCase::class, 'case_sources', 'source_id', 'case_id')
-        ->withPivot('relevance_note');
-    }
+   public function cases(): BelongsToMany
+{
+    return $this->belongsToMany(
+        MysteryCase::class,
+        'case_sources',
+        'source_id',
+        'case_id'
+    )->withPivot('relevance_note');
+}
 
     public function theories(): BelongsToMany
     {

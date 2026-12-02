@@ -9,15 +9,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Theory extends Model
 {
-    protected $fillable = [
-        'case_id',
-        'created_by',
-        'title',
-        'slug',
-        'summary',
-        'body',
-        'publication_status',
-    ];
+   protected $fillable = [
+    'case_id',
+    'created_by',
+    'title',
+    'slug',
+    'summary',
+    'body',
+    'publication_status',
+];
 
     public function case(): BelongsTo
     {
@@ -32,14 +32,15 @@ class Theory extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    public function sources(): BelongsToMany
-    {
-        return $this->belongsToMany(
-            Source::class,
-            'theory_sources'
-        )->withPivot('relevance_note');
-    }
-
+   public function sources(): BelongsToMany
+{
+    return $this->belongsToMany(
+        Source::class,
+        'theory_sources',
+        'theory_id',
+        'source_id'
+    )->withPivot('relevance_note');
+}
     public function comments(): HasMany
     {
         return $this->hasMany(TheoryComment::class, 'theory_id');

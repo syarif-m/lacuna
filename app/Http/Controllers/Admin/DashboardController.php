@@ -48,7 +48,7 @@ class DashboardController extends Controller
                 'count' => (int) $pendingCounts->get('THEORY_CREATE', 0),
                 'items' => $getPending(
                     'THEORY_CREATE',
-                    ['submitter', 'targetCase']
+                    ['submitter', 'targetCase', 'theoryData']
                 ),
             ],
             [
