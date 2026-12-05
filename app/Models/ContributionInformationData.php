@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -16,7 +15,7 @@ class ContributionInformationData extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'contribution_id',
+        'information_type',
         'subject',
         'information_content',
         'context_note',
@@ -24,6 +23,9 @@ class ContributionInformationData extends Model
 
     public function contribution(): BelongsTo
     {
-        return $this->belongsTo(Contribution::class);
+        return $this->belongsTo(
+            Contribution::class,
+            'contribution_id'
+        );
     }
 }

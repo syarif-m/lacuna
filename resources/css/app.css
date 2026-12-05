@@ -6180,4 +6180,496 @@ main {
     }
 
 }
+.review-explanation-status-field {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 22px;
+}
 
+.review-explanation-status-field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #282421;
+}
+
+.review-explanation-status-field label span {
+    color: #A13B3B;
+}
+
+.review-explanation-status-field > p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #81766E;
+}
+
+.review-explanation-status-field select {
+    width: 100%;
+    padding: 13px;
+    background: #FAF9F5;
+    border: 1px solid #D9D0C4;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    color: #282421;
+}
+
+.review-explanation-status-field select:focus {
+    outline: none;
+    border-color: #B68B4F;
+}
+
+.review-form-error {
+    margin: 0;
+    color: #A13B3B;
+    font-size: 11px;
+}
+
+/* =========================================
+   INFORMATION CONTRIBUTION
+========================================= */
+
+.information-submission-form {
+    width: 100%;
+}
+
+
+/* CATEGORY SELECTOR */
+
+.information-type-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 22px;
+}
+
+.information-type-card {
+    display: block;
+    cursor: pointer;
+}
+
+.information-type-card input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.information-type-card-content {
+    min-height: 115px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 9px;
+
+    padding: 20px;
+
+    background: #FAF9F5;
+    border: 1px solid #D9D0C4;
+
+    transition:
+        border-color 0.2s ease,
+        background 0.2s ease;
+}
+
+.information-type-card-content strong {
+    font-family: 'Newsreader', serif;
+    font-size: 21px;
+    font-weight: 400;
+    color: #282421;
+}
+
+.information-type-card-content small {
+    font-size: 12px;
+    line-height: 1.7;
+    color: #81766E;
+}
+
+.information-type-card:hover .information-type-card-content {
+    border-color: #B68B4F;
+}
+
+.information-type-card:has(input:checked)
+.information-type-card-content {
+    background: #EAE1D5;
+    border: 1px solid #632D3B;
+}
+
+.information-type-card input:focus-visible
++ .information-type-card-content {
+    outline: 2px solid #B68B4F;
+    outline-offset: 3px;
+}
+
+
+/* SOURCE AND IMAGE ENTRIES */
+
+.information-submission-page .submission-source-entry,
+.information-submission-page .submission-image-entry {
+    margin-top: 22px;
+    padding: 24px;
+
+    background: #FAF9F5;
+    border: 1px solid #D9D0C4;
+}
+
+.information-submission-page .submission-source-entry h3,
+.information-submission-page .submission-image-entry h3 {
+    margin: 0 0 20px;
+
+    font-family: 'Newsreader', serif;
+    font-size: 23px;
+    font-weight: 400;
+    color: #282421;
+}
+
+.information-submission-page .submission-source-entry
+.submission-field + .submission-field,
+.information-submission-page .submission-image-entry
+.submission-field + .submission-field {
+    margin-top: 18px;
+}
+
+
+/* CONDITIONAL IMAGE SECTION */
+
+[data-information-images][hidden] {
+    display: none !important;
+}
+
+[data-information-images] {
+    margin-top: 35px;
+}
+
+
+/* INFORMATION NOTICE */
+
+.information-image-note {
+    margin: 18px 0;
+    padding: 14px 17px;
+
+    background: #EAE1D5;
+    border-left: 2px solid #B68B4F;
+
+    font-size: 12px;
+    line-height: 1.8;
+    color: #73665D;
+}
+
+
+/* VALIDATION SUMMARY */
+
+.information-error-summary {
+    margin: 25px 0;
+    padding: 20px;
+
+    background: #F5E7E3;
+    border-left: 3px solid #A13B3B;
+
+    font-size: 13px;
+    color: #713D36;
+}
+
+.information-error-summary ul {
+    margin: 10px 0 0;
+    padding-left: 20px;
+}
+
+.information-error-summary li {
+    margin-top: 5px;
+    font-size: 12px;
+}
+
+
+/* REQUIRED CATEGORY INSTRUCTIONS */
+
+[data-information-source-help] {
+    margin-bottom: 20px;
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 640px) {
+
+    .information-type-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .information-type-card-content {
+        min-height: 90px;
+        padding: 17px;
+    }
+
+    .information-submission-page .submission-source-entry,
+    .information-submission-page .submission-image-entry {
+        padding: 17px;
+    }
+
+}
+
+/* =========================================
+   INFORMATION CONTRIBUTION REVIEW
+========================================= */
+
+.information-review-field {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 23px;
+}
+
+.information-review-field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #282421;
+}
+
+.information-review-field label span {
+    color: #A13B3B;
+}
+
+.information-review-field > p {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.7;
+    color: #81766E;
+}
+
+.information-review-field textarea {
+    width: 100%;
+    padding: 14px;
+
+    background: #FAF9F5;
+    border: 1px solid #D9D0C4;
+    border-radius: 0;
+
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    line-height: 1.8;
+    color: #282421;
+
+    resize: vertical;
+    outline: none;
+}
+
+.information-review-field textarea:focus {
+    border-color: #B68B4F;
+}
+
+.information-current-overview {
+    padding: 18px;
+
+    background: #EAE1D5;
+    border-left: 2px solid #B68B4F;
+
+    font-size: 12px;
+    line-height: 1.9;
+    color: #514941;
+
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.information-review-field select {
+    width: 100%;
+    padding: 12px;
+    background: #FAF9F5;
+    border: 1px solid #D9D0C4;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    color: #282421;
+}
+
+.information-review-field textarea:focus-visible,
+.information-review-field select:focus-visible {
+    outline: 1px solid #B68B4F;
+    outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+
+    .information-review-field textarea {
+        font-size: 12px;
+    }
+
+    .information-current-overview {
+        padding: 14px;
+    }
+
+}
+
+/* =========================================
+   COMMUNITY CONTRIBUTION
+========================================= */
+
+.case-contribution-section {
+    width: 100%;
+    margin-top: 42px;
+    padding: 38px 42px;
+
+    background: #EAE1D5;
+    border: 1px solid #D9D0C4;
+}
+
+.case-contribution-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 48px;
+}
+
+.case-contribution-copy {
+    flex: 1;
+    max-width: 680px;
+}
+
+.case-contribution-kicker {
+    margin: 0 0 12px;
+
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: #927C70;
+}
+
+.case-contribution-copy h2 {
+    margin: 0 0 12px;
+
+    font-family: 'Newsreader', serif;
+    font-size: 34px;
+    font-weight: 400;
+    line-height: 1.2;
+    color: #282421;
+}
+
+.case-contribution-description {
+    max-width: 630px;
+    margin: 0;
+
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    line-height: 1.9;
+    color: #6F6258;
+}
+
+
+/* Contribution Categories */
+
+.case-contribution-types {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    margin-top: 22px;
+}
+
+.case-contribution-types span {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 11px;
+    color: #632D3B;
+}
+
+.case-contribution-types span::before {
+    content: "—";
+    margin-right: 7px;
+    color: #B68B4F;
+}
+
+
+/* Contribution Action */
+
+.case-contribution-action {
+    flex: 0 0 250px;
+    max-width: 250px;
+}
+
+.case-contribution-button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+
+    width: 100%;
+    padding: 17px 20px;
+
+    background: #632D3B;
+    border: 1px solid #632D3B;
+
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: #F3EDE3;
+    text-decoration: none;
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.case-contribution-button:hover {
+    background: #282421;
+    border-color: #282421;
+    color: #F3EDE3;
+}
+
+.case-contribution-arrow {
+    font-size: 19px;
+    transition: transform 0.2s ease;
+}
+
+.case-contribution-button:hover .case-contribution-arrow {
+    transform: translateX(4px);
+}
+
+.case-contribution-note {
+    margin: 12px 0 0;
+
+    font-size: 10px;
+    line-height: 1.7;
+    color: #81766E;
+}
+
+
+/* Responsive */
+
+@media (max-width: 768px) {
+
+    .case-contribution-section {
+        padding: 30px 26px;
+    }
+
+    .case-contribution-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 27px;
+    }
+
+    .case-contribution-copy h2 {
+        font-size: 30px;
+    }
+
+    .case-contribution-action {
+        width: 100%;
+        max-width: 100%;
+        flex-basis: auto;
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    .case-contribution-section {
+        padding: 25px 20px;
+    }
+
+    .case-contribution-copy h2 {
+        font-size: 27px;
+    }
+
+    .case-contribution-types {
+        flex-direction: column;
+        gap: 9px;
+    }
+
+}

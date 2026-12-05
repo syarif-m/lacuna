@@ -314,6 +314,51 @@
                 >
                     @csrf
 
+                    <div class="review-explanation-status-field">
+
+                        <label for="explanation_status_tag_id">
+                            Explanation Status After Publication
+                            <span>*</span>
+                        </label>
+
+                        <p>
+                            Determine how much of the Case's central mystery
+                            has been addressed by this Explanation.
+                        </p>
+
+                        <select
+                            id="explanation_status_tag_id"
+                            name="explanation_status_tag_id"
+                            required
+                        >
+                            <option value="">
+                                Select explanation status
+                            </option>
+
+                            @foreach ($explanationStatuses as $status)
+
+                                <option
+                                    value="{{ $status->id }}"
+                                    @selected(
+                                        old('explanation_status_tag_id') == $status->id
+                                    )
+                                >
+                                    {{ $status->name }}
+                                </option>
+
+                            @endforeach
+
+                        </select>
+
+                        @error('explanation_status_tag_id')
+                            <p class="review-form-error">
+                                {{ $message }}
+                            </p>
+                        @enderror
+
+                    </div>
+
+
                     <label for="approve-note">
                         Review note (optional)
                     </label>

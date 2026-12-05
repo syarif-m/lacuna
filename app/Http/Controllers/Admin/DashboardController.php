@@ -63,9 +63,15 @@ class DashboardController extends Controller
                 'type' => 'INFORMATION_CONTRIBUTION',
                 'count' => (int) $pendingCounts->get('INFORMATION_CONTRIBUTION', 0),
                 'items' => $getPending(
-                    'INFORMATION_CONTRIBUTION',
-                    ['submitter', 'targetCase']
-                ),
+                'INFORMATION_CONTRIBUTION',
+                [
+                    'submitter',
+                    'targetCase',
+                    'informationData',
+                    'sources',
+                    'images',
+                ]
+            ),
             ],
         ];
 

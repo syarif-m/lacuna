@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Admin Dashboard | Lacuna')
@@ -41,6 +42,7 @@
 
         </header>
 
+        {{-- FLASH MESSAGES --}}
         @if (session('success'))
             <div class="admin-flash admin-flash-success">
                 {{ session('success') }}
@@ -124,7 +126,6 @@
 
                             @forelse ($queue['items'] as $item)
 
-                               
                                 @php
                                     $itemTitle = match ($item->contribution_type) {
                                         'CASE_CREATE' =>
@@ -140,9 +141,12 @@
                                                 ),
 
                                         'INFORMATION_CONTRIBUTION' =>
-                                            $item->targetCase
-                                                ? 'Information for ' . $item->targetCase->title
-                                                : 'Additional information submission',
+                                            $item->informationData?->subject
+                                                ?? (
+                                                    $item->targetCase
+                                                        ? 'Information for ' . $item->targetCase->title
+                                                        : 'Additional information submission'
+                                                ),
 
                                         default => 'Untitled contribution',
                                     };
@@ -150,7 +154,7 @@
 
                                 <article class="admin-queue-item">
 
-                                   <div class="admin-queue-item-content">
+                                    <div class="admin-queue-item-content">
 
                                         <h4>{{ $itemTitle }}</h4>
 
@@ -163,10 +167,11 @@
                                             {{ $item->submitted_at?->format('d M Y, H:i') ?? 'Date unavailable' }}
                                         </span>
 
-                                        {{-- Link to submission review --}}
+                                        {{-- LINK TO SUBMISSION REVIEW --}}
                                         @if (in_array($queue['type'], [
                                             'CASE_CREATE',
-                                            'EXPLANATION_CREATE'
+                                            'EXPLANATION_CREATE',
+                                            'INFORMATION_CONTRIBUTION'
                                         ], true))
 
                                             <a
@@ -174,7 +179,12 @@
                                                 class="admin-review-link"
                                             >
                                                 Review
-                                                {{ $queue['type'] === 'EXPLANATION_CREATE' ? 'Explanation' : 'Case' }}
+                                                {{ match ($queue['type']) {
+                                                    'CASE_CREATE' => 'Case',
+                                                    'EXPLANATION_CREATE' => 'Explanation',
+                                                    'INFORMATION_CONTRIBUTION' => 'Information',
+                                                    default => 'Contribution',
+                                                } }}
                                                 →
                                             </a>
 
@@ -226,8 +236,11 @@
             <span>ADMINISTRATIVE NOTE</span>
 
             <p>
-                All community contributions require administrative
-                review before becoming part of the public archive.
+                Case submissions and explanations require administrative
+                review before publication. Information contributions are
+                reviewed before being integrated into the archive, while
+                community theories are published directly and remain
+                subject to moderation.
             </p>
 
         </section>

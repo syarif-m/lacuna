@@ -267,9 +267,95 @@
 
         </div>
 
+   
     @endforelse
 
+
 </section>
+
+
+{{-- COMMUNITY CONTRIBUTION --}}
+<section class="case-contribution-section">
+
+    <div class="case-contribution-content">
+
+        {{-- Description --}}
+        <div class="case-contribution-copy">
+
+            <p class="case-contribution-kicker">
+                COMMUNITY PARTICIPATION
+            </p>
+
+            <h2>
+                Help expand this case.
+            </h2>
+
+            <p class="case-contribution-description">
+                Every case can hold more than what is currently documented.
+                Share additional information, introduce new sources,
+                suggest corrections, or contribute visual materials
+                to help build a more complete historical record.
+            </p>
+
+            <div class="case-contribution-types">
+
+                <span>Additional Information</span>
+                <span>New Sources</span>
+                <span>Suggested Corrections</span>
+                <span>Visual Materials</span>
+
+            </div>
+
+        </div>
+
+
+        {{-- Action --}}
+        <div class="case-contribution-action">
+
+            @auth
+                @if (auth()->user()->role === 'MEMBER')
+
+                    <a
+                        href="{{ route('member.cases.information.create', $case->slug) }}"
+                        class="case-contribution-button"
+                    >
+                        <span>Contribute to this Case</span>
+                        <span class="case-contribution-arrow">→</span>
+                    </a>
+
+                @endif
+            @else
+
+                <a
+                    href="{{ route('login') }}"
+                    class="case-contribution-button"
+                >
+                    <span>Log in to Contribute</span>
+                    <span class="case-contribution-arrow">→</span>
+                </a>
+
+            @endauth
+
+            <p class="case-contribution-note">
+                All submissions are reviewed by Lacuna administrators
+                before being integrated into the archive.
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+{{-- 04 / THEORIES --}}
+<section class="case-theories-section" data-theory-carousel>
+
+
+
+{{-- 04 / THEORIES --}}
+<section class="case-theories-section" data-theory-carousel>
+
 
 
 {{-- 04 / THEORIES --}}
@@ -719,3 +805,4 @@
 
 
 @endsection
+
