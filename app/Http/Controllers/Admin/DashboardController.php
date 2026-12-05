@@ -9,14 +9,14 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        // Hitung jumlah kontribusi Pending berdasarkan jenisnya.
+        // Count pending contributions by type.
         $pendingCounts = Contribution::query()
             ->where('current_status', 'PENDING')
             ->selectRaw('contribution_type, COUNT(*) as total')
             ->groupBy('contribution_type')
             ->pluck('total', 'contribution_type');
 
-        // Ambil maksimal lima pengajuan terlama untuk setiap antrean.
+        // Retrieve up to five oldest pending submissions.
         $getPending = function (string $type, array $relations = []) {
             return Contribution::query()
                 ->with($relations)
@@ -42,28 +42,22 @@ class DashboardController extends Controller
             ],
             [
                 'number' => '02',
-                'title' => 'Theory Submissions',
-                'description' => 'Theories proposed for existing cases.',
-                'type' => 'THEORY_CREATE',
-                'count' => (int) $pendingCounts->get('THEORY_CREATE', 0),
-                'items' => $getPending(
-                    'THEORY_CREATE',
-                    ['submitter', 'targetCase', 'theoryData']
-                ),
-            ],
-            [
-                'number' => '03',
                 'title' => 'Explanation Submissions',
                 'description' => 'Proposed explanations for existing cases.',
                 'type' => 'EXPLANATION_CREATE',
                 'count' => (int) $pendingCounts->get('EXPLANATION_CREATE', 0),
                 'items' => $getPending(
                     'EXPLANATION_CREATE',
-                    ['submitter', 'targetCase']
+                    [
+                        'submitter',
+                        'targetCase',
+                        'explanationData',
+                        'sources',
+                    ]
                 ),
             ],
             [
-                'number' => '04',
+                'number' => '03',
                 'title' => 'Information Contributions',
                 'description' => 'Additional information submitted for existing cases.',
                 'type' => 'INFORMATION_CONTRIBUTION',
@@ -75,7 +69,8 @@ class DashboardController extends Controller
             ],
         ];
 
-        $pendingTotal = (int) $pendingCounts->sum();
+        // Count only queues currently handled by the Admin Dashboard.
+        $pendingTotal = collect($queues)->sum('count');
 
         return view('admin.dashboard', compact(
             'queues',

@@ -124,20 +124,20 @@
 
                             @forelse ($queue['items'] as $item)
 
+                               
                                 @php
                                     $itemTitle = match ($item->contribution_type) {
                                         'CASE_CREATE' =>
                                             $item->caseData?->proposed_title
                                                 ?? 'Untitled case submission',
 
-                                        'THEORY_CREATE' =>
-                                            $item->theoryData?->proposed_title
-                                                ?? 'New theory submission',
-
                                         'EXPLANATION_CREATE' =>
-                                            $item->targetCase
-                                                ? 'Explanation for ' . $item->targetCase->title
-                                                : 'New explanation submission',
+                                            $item->explanationData?->proposed_title
+                                                ?? (
+                                                    $item->targetCase
+                                                        ? 'Explanation for ' . $item->targetCase->title
+                                                        : 'New explanation submission'
+                                                ),
 
                                         'INFORMATION_CONTRIBUTION' =>
                                             $item->targetCase
@@ -164,13 +164,18 @@
                                         </span>
 
                                         {{-- Link to submission review --}}
-                                        @if ($queue['type'] === 'CASE_CREATE')
+                                        @if (in_array($queue['type'], [
+                                            'CASE_CREATE',
+                                            'EXPLANATION_CREATE'
+                                        ], true))
 
                                             <a
                                                 href="{{ route('admin.contributions.show', $item->id) }}"
                                                 class="admin-review-link"
                                             >
-                                                Review submission →
+                                                Review
+                                                {{ $queue['type'] === 'EXPLANATION_CREATE' ? 'Explanation' : 'Case' }}
+                                                →
                                             </a>
 
                                         @endif

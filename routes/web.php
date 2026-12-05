@@ -13,6 +13,7 @@ use App\Http\Controllers\Member\TheorySubmissionController;
 use App\Http\Controllers\TheoryController;
 use App\Http\Controllers\Member\TheoryInteractionController;
 use App\Http\Controllers\Member\CaseDiscussionController;
+use App\Http\Controllers\Member\ExplanationSubmissionController;
 
 // Public
 Route::get('/', [HomeController::class, 'index'])
@@ -76,6 +77,15 @@ Route::middleware('auth')->group(function () {
                     '/cases/{case:slug}/comments',
                     [CaseDiscussionController::class, 'store']
                 )->name('cases.comments.store');
+            Route::get(
+                '/cases/{case:slug}/explanations/create',
+                [ExplanationSubmissionController::class, 'create']
+            )->name('cases.explanations.create');
+
+            Route::post(
+                '/cases/{case:slug}/explanations',
+                [ExplanationSubmissionController::class, 'store']
+            )->name('cases.explanations.store');
 
             
         });

@@ -396,19 +396,182 @@
 </section>
 
 
-{{-- 05 / EXPLANATION --}}
-<section class="case-topic-section">
 
-    <div class="case-section-heading">
-        <p class="case-section-kicker">05 / FINDINGS</p>
-        <h2>Explanation</h2>
+{{-- 05 / EXPLANATION --}}
+<section class="case-explanation-section">
+
+    <div class="case-explanation-header">
+
+        <div>
+            <p class="case-section-kicker">
+                05 / CURATED FINDINGS
+            </p>
+
+            <h2>Explanation</h2>
+
+            <p>
+                Explanations reviewed and curated by the
+                Lacuna editorial team.
+            </p>
+        </div>
+
+        <span class="case-explanation-count">
+            {{ str_pad($case->explanations->count(), 2, '0', STR_PAD_LEFT) }}
+            ACTIVE EXPLANATION
+        </span>
+
     </div>
 
-    <p class="case-topic-description">
-        The current explanation will appear here.
-    </p>
+
+    {{-- Published Explanations --}}
+    @forelse ($case->explanations as $explanation)
+
+        <article class="case-explanation-article">
+
+            <div class="case-explanation-meta">
+
+                <span>CURATED EXPLANATION</span>
+
+                @if ($explanation->published_at)
+                    <span>
+                        PUBLISHED
+                        {{ $explanation->published_at->format('d M Y') }}
+                    </span>
+                @endif
+
+            </div>
+
+
+            <h3>{{ $explanation->title }}</h3>
+
+
+            <div class="case-explanation-curator">
+                Curated by
+                <strong>
+                    {{ $explanation->curator?->name
+                        ?? $explanation->curator?->username
+                        ?? 'Lacuna Administrator' }}
+                </strong>
+            </div>
+
+
+            <div class="case-explanation-body">
+                {!! nl2br(e($explanation->body)) !!}
+            </div>
+
+
+            {{-- Supporting Sources --}}
+            @if ($explanation->sources->isNotEmpty())
+
+                <div class="case-explanation-sources">
+
+                    <p class="case-section-kicker">
+                        SUPPORTING REFERENCES
+                    </p>
+
+                    @foreach ($explanation->sources as $source)
+
+                        <div class="case-explanation-source">
+
+                            <h4>{{ $source->title }}</h4>
+
+                            <p class="case-explanation-source-meta">
+
+                                @if ($source->author)
+                                    {{ $source->author }}
+                                @endif
+
+                                @if ($source->publisher_or_platform)
+                                    · {{ $source->publisher_or_platform }}
+                                @endif
+
+                                @if ($source->published_at)
+                                    · {{ $source->published_at->format('Y') }}
+                                @endif
+
+                            </p>
+
+                            @if ($source->description)
+                                <p class="case-explanation-source-description">
+                                    {{ $source->description }}
+                                </p>
+                            @endif
+
+                            @if ($source->pivot->relevance_note)
+                                <div class="case-explanation-source-relevance">
+                                    <strong>RELEVANCE</strong>
+
+                                    <p>
+                                        {{ $source->pivot->relevance_note }}
+                                    </p>
+                                </div>
+                            @endif
+
+                            @if ($source->url)
+                                <a
+                                    href="{{ $source->url }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    Open Source →
+                                </a>
+                            @endif
+
+                        </div>
+
+                    @endforeach
+
+                </div>
+
+            @endif
+
+        </article>
+
+    @empty
+
+        <div class="case-explanation-empty">
+
+            <p>No curated explanation yet.</p>
+
+            <span>
+                A reviewed explanation will appear here
+                once it has been approved by an Administrator.
+            </span>
+
+        </div>
+
+    @endforelse
+
+
+    {{-- Member Submission Action --}}
+    <div class="case-explanation-actions">
+
+        @auth
+            @if (auth()->user()->role === 'MEMBER')
+
+                <a
+                    href="{{ route('member.cases.explanations.create', $case->slug) }}"
+                    class="case-explanation-add-link"
+                >
+                    + Submit an Explanation
+                </a>
+
+            @endif
+        @else
+
+            <a
+                href="{{ route('login') }}"
+                class="case-explanation-add-link"
+            >
+                Log in to contribute
+            </a>
+
+        @endauth
+
+    </div>
 
 </section>
+
 
 {{-- 06 / CASE DISCUSSION --}}
 <section class="case-discussion-section" id="case-discussion">

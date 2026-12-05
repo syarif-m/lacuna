@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use App\Models\Explanation;
+use Illuminate\Validation\Rule;
 use RuntimeException;
 use Throwable;
 
@@ -22,41 +24,64 @@ class ContributionReviewController extends Controller
     /**
      * Display a pending Case submission.
      */
+   
+/**
+ * Display a pending contribution for review.
+ */
     public function show(int $contribution)
     {
         $submission = Contribution::with([
             'submitter',
             'caseData',
+            'explanationData',
+            'targetCase',
             'tags',
             'images',
             'sources',
         ])->findOrFail($contribution);
 
-        // Tahap pertama hanya menangani pengajuan Case.
-        abort_unless(
-            $submission->contribution_type === 'CASE_CREATE',
-            404
-        );
-
-        // Hanya kontribusi Pending yang dapat masuk antrean review.
         abort_unless(
             $submission->current_status === 'PENDING',
             404
         );
 
-        abort_unless($submission->caseData, 404);
+        // Explanation submissions use a dedicated review page.
+        if ($submission->contribution_type === 'EXPLANATION_CREATE') {
+
+            abort_unless(
+                $submission->explanationData
+                && $submission->targetCase,
+                404
+            );
+
+            return view(
+                'admin.contributions.explanation-show',
+                compact('submission')
+            );
+        }
+
+        // Existing Case review workflow remains unchanged.
+        abort_unless(
+            $submission->contribution_type === 'CASE_CREATE'
+            && $submission->caseData,
+            404
+        );
 
         $caseData = $submission->caseData;
 
         $verificationStatus = Tag::where(
             'id',
             $caseData->suggested_verification_status_tag_id
-        )->where('tag_kind', 'VERIFICATION_STATUS')->first();
+        )
+            ->where('tag_kind', 'VERIFICATION_STATUS')
+            ->first();
 
         $explanationStatus = Tag::where(
             'id',
             $caseData->suggested_explanation_status_tag_id
-        )->where('tag_kind', 'EXPLANATION_STATUS')->first();
+        )
+            ->where('tag_kind', 'EXPLANATION_STATUS')
+            ->first();
 
         return view('admin.contributions.show', compact(
             'submission',
@@ -64,6 +89,7 @@ class ContributionReviewController extends Controller
             'explanationStatus'
         ));
     }
+
 
     /**
      * Display a privately stored contribution image.
@@ -118,11 +144,48 @@ class ContributionReviewController extends Controller
         ]);
     }
 
+        private function lockPendingExplanation(int $id)
+        {
+            $submission = Contribution::query()
+                ->whereKey($id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($submission->contribution_type !== 'EXPLANATION_CREATE') {
+                throw (new ModelNotFoundException())
+                    ->setModel(Contribution::class, [$id]);
+            }
+
+            if ($submission->current_status !== 'PENDING') {
+                throw ValidationException::withMessages([
+                    'review' => 'This submission has already been reviewed.',
+                ]);
+            }
+
+            return $submission->load([
+                'explanationData',
+                'submitter',
+                'targetCase',
+                'sources',
+            ]);
+        }
+
+
         public function approve(Request $request, int $contribution)
     {
         $validated = $request->validate([
             'review_note' => 'nullable|string|max:5000',
         ]);
+        // Route Explanation approvals to the dedicated workflow.
+        if (
+            Contribution::whereKey($contribution)->value('contribution_type')
+            === 'EXPLANATION_CREATE'
+        ) {
+            return $this->approveExplanation(
+                $contribution,
+                $validated
+            );
+        }
 
         $publicPaths = [];
         $privatePaths = [];
@@ -310,11 +373,135 @@ if (!empty($sourceAttachments)) {
             );
     }
 
+        /**
+         * Approve and publish an Explanation contribution.
+         */
+        private function approveExplanation(
+            int $contribution,
+            array $validated
+        ) {
+            $explanation = DB::transaction(function () use (
+                $contribution,
+                $validated
+            ) {
+
+                $submission = $this->lockPendingExplanation($contribution);
+
+                $data = $submission->explanationData;
+
+                if (!$data) {
+                    throw ValidationException::withMessages([
+                        'review' => 'The submission has no Explanation data.',
+                    ]);
+                }
+
+                // Lock the target Case to prevent concurrent replacement.
+                $case = MysteryCase::query()
+                    ->whereKey($submission->target_case_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if (
+                    $case->publication_status !== 'PUBLISHED'
+                    || $case->published_at === null
+                ) {
+                    throw ValidationException::withMessages([
+                        'review' => 'The target Case is no longer published.',
+                    ]);
+                }
+
+                // Check whether this Case already has an active Explanation.
+                $hasActiveExplanation = Explanation::query()
+                    ->where('case_id', $case->id)
+                    ->where('publication_status', 'ACTIVE')
+                    ->exists();
+
+                // Supersede the previous active Explanation, if any.
+                if ($hasActiveExplanation) {
+                    Explanation::query()
+                        ->where('case_id', $case->id)
+                        ->where('publication_status', 'ACTIVE')
+                        ->update([
+                            'publication_status' => 'SUPERSEDED',
+                            'updated_at' => now(),
+                        ]);
+                }
+
+                // Create the curated Explanation.
+                $explanation = $case->explanations()->create([
+                    'curated_by_admin_id' => Auth::id(),
+                    'title' => $data->proposed_title,
+                    'body' => $data->proposed_body,
+                    'publication_status' => 'ACTIVE',
+                    'published_at' => now(),
+                ]);
+
+                // Attach only Sources submitted for this Explanation.
+                $sourceAttachments = $submission->sources
+                    ->filter(function ($source) {
+                        return $source->pivot->section_type === 'EXPLANATION';
+                    })
+                    ->mapWithKeys(function ($source) {
+                        return [
+                            $source->id => [
+                                'relevance_note' => $source->pivot->relevance_note,
+                            ],
+                        ];
+                    })
+                    ->all();
+
+                if (!empty($sourceAttachments)) {
+                    $explanation->sources()->syncWithoutDetaching(
+                        $sourceAttachments
+                    );
+                }
+
+                // Update the original contribution.
+                $submission->update([
+                    'current_status' => 'APPROVED',
+                ]);
+
+                // Record the editorial decision.
+                $submission->reviews()->create([
+                    'reviewer_id' => Auth::id(),
+                    'decision' => 'APPROVED',
+                    'editorial_action' => $hasActiveExplanation
+                        ? 'REPLACE'
+                        : 'CREATE',
+                    'resulting_explanation_id' => $explanation->id,
+                    'review_note' => $validated['review_note'] ?? null,
+                    'reviewed_at' => now(),
+                ]);
+
+                return $explanation;
+
+            }, 3);
+
+            return redirect()
+                ->route('admin.dashboard')
+                ->with(
+                    'success',
+                    'The Explanation "' . $explanation->title
+                    . '" has been approved and published.'
+                );
+        }
+
+
         public function reject(Request $request, int $contribution)
     {
         $validated = $request->validate([
             'review_note' => 'required|string|min:5|max:5000',
         ]);
+        if (
+            Contribution::whereKey($contribution)->value('contribution_type')
+            === 'EXPLANATION_CREATE'
+        ) {
+            return $this->rejectExplanation(
+                $contribution,
+                $validated
+            );
+        }
+        
 
         DB::transaction(function () use ($contribution, $validated) {
 
@@ -343,5 +530,37 @@ if (!empty($sourceAttachments)) {
                 'The submission has been rejected.'
             );
     }
+
+            private function rejectExplanation(
+                int $contribution,
+                array $validated
+            ) {
+                DB::transaction(function () use ($contribution, $validated) {
+
+                    $submission = $this->lockPendingExplanation($contribution);
+
+                    $submission->update([
+                        'current_status' => 'REJECTED',
+                    ]);
+
+                    $submission->reviews()->create([
+                        'reviewer_id' => Auth::id(),
+                        'decision' => 'REJECTED',
+                        'editorial_action' => null,
+                        'resulting_explanation_id' => null,
+                        'review_note' => $validated['review_note'],
+                        'reviewed_at' => now(),
+                    ]);
+
+                }, 3);
+
+                return redirect()
+                    ->route('admin.dashboard')
+                    ->with(
+                        'success',
+                        'The Explanation submission has been rejected.'
+                    );
+            }
+
 
 }

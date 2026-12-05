@@ -16,13 +16,15 @@ class ContributionExplanationData extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'contribution_id',
         'proposed_title',
         'proposed_body',
     ];
 
     public function contribution(): BelongsTo
     {
-        return $this->belongsTo(Contribution::class);
+        return $this->belongsTo(
+            Contribution::class,
+            'contribution_id'
+        );
     }
 }
