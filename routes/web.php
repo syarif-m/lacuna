@@ -155,6 +155,24 @@ Route::middleware('auth')->group(function () {
 
             Route::post('/contributions/{contribution}/not-used', [ContributionReviewController::class, 'markInformationNotUsed'])
                 ->name('contributions.not-used');
+            // Published Case Management
+            Route::get('/cases', [CaseManagementController::class, 'index'])
+                ->name('cases.index');
+
+            Route::get('/cases/{case}/edit', [CaseManagementController::class, 'edit'])
+                ->name('cases.edit');
+
+            Route::put('/cases/{case}', [CaseManagementController::class, 'update'])
+                ->name('cases.update');
+
+            Route::put('/cases/{case}/explanations/{explanation}', [CaseManagementController::class, 'updateExplanation'])
+                ->name('cases.explanations.update');
+
+            Route::post('/cases/{case}/archive', [CaseManagementController::class, 'archive'])
+                ->name('cases.archive');
+
+            Route::post('/cases/{case}/restore', [CaseManagementController::class, 'restore'])
+                ->name('cases.restore');
 
         });
 

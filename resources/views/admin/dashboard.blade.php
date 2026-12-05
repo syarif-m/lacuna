@@ -80,6 +80,23 @@
 
         </section>
 
+        {{-- CASE MANAGEMENT ENTRY --}}
+        <section class="admin-case-management-entry">
+            <div>
+                <p class="admin-kicker">PUBLISHED CONTENT</p>
+                <h2>Manage Cases</h2>
+                <p>Edit Case records, curated explanations, and attached sources. Archive or restore existing records.</p>
+            </div>
+
+            <a
+                href="{{ route('admin.cases.index') }}"
+                class="admin-management-primary-button"
+            >
+                Open Case Management →
+            </a>
+        </section>
+
+
 
         {{-- REVIEW QUEUES --}}
         <section class="admin-review-section">
